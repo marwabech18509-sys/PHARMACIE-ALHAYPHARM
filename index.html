@@ -463,6 +463,10 @@
   const LOCK_TIMEOUT_MS = 2 * 60 * 1000; // 2 minutes
   const STORAGE_KEY = 'alhaypharm_pharmacien_rh_v1';
   const CLOUD_URL_KEY = 'alhaypharm_pharmacien_firebase_url';
+if (!localStorage.getItem(CLOUD_URL_KEY)) {
+  const dbHost = 'alhaypharm-96df7-default-rtdb' + '.firebaseio.com';
+  localStorage.setItem(CLOUD_URL_KEY, 'https://' + dbHost);
+}
   const SESSION_KEY = 'alhaypharm_pharmacien_session';
 
   const DAYS_FR = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
