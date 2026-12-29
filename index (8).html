@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0d9488" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <title>PHARMACIE ALHAYPHARM — Gestion RH & Paie</title>
+  <style>
+    :root {
+      --primary: #0d9488;
+      --primary-dark: #0f766e;
+      --primary-light: #ccfbf1;
+      --accent: #2563eb;
+      --dark: #0f172a;
+      --slate: #334155;
+      --muted: #64748b;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --danger: #e11d48;
+      --danger-light: #ffe4e6;
+      --warning: #d97706;
+      --warning-light: #fef3c7;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--dark); min-height: 100vh; }
+
+    #lockScreen {
+      position: fixed; inset: 0; z-index: 9999;
+      background: radial-gradient(circle at top right, #134e4a, #0f172a 70%);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .lock-card {
+      background: rgba(255, 255, 255, 0.97);
+      width: 100%; max-width: 400px; border-radius: 24px; padding: 34px 28px;
+      text-align: center; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+    }
+    .lock-logo {
+      width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 18px;
+      background: linear-gradient(135deg, var(--primary), #14b8a6);
+      color: white; font-size: 2rem; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 10px 20px rgba(13, 148, 136, 0.35);
+    }
+    .lock-card h2 { margin: 0 0 6px; font-size: 1.35rem; color: var(--dark); }
+    .lock-card p { margin: 0 0 22px; font-size: 0.88rem; color: var(--muted); }
+    .lock-input {
+      width: 100%; padding: 14px; border-radius: 14px; border: 2px solid var(--border);
+      font-size: 1.15rem; text-align: center; letter-spacing: 3px; font-weight: 700;
+      margin-bottom: 14px; transition: 0.2s;
+    }
+    .lock-input:focus { outline: none; border-color: var(--primary); }
+    .lock-error { color: var(--danger); font-size: 0.85rem; font-weight: 600; margin-bottom: 12px; display: none; }
+
+    .navbar {
+      background: linear-gradient(135deg, #0f172a 0%, #115e59 100%);
+      color: white; padding: 14px 28px; display: flex; justify-content: space-between;
+      align-items: center; flex-wrap: wrap; gap: 14px;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.12); position: sticky; top: 0; z-index: 100;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 44px; height: 44px; border-radius: 14px;
+      background: linear-gradient(135deg, #14b8a6, #0d9488);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.4rem; box-shadow: 0 4px 12px rgba(20, 184, 166, 0.4);
+    }
+    .brand-text h1 { margin: 0; font-size: 1.2rem; letter-spacing: 0.5px; }
+    .brand-text span { font-size: 0.78rem; color: #99f6e4; display: block; }
+    .nav-tabs { display: flex; gap: 8px; background: rgba(255,255,255,0.1); padding: 5px; border-radius: 14px; }
+    .nav-btn {
+      background: transparent; color: #e2e8f0; border: none; padding: 9px 16px;
+      border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 0.9rem; transition: 0.2s;
+    }
+    .nav-btn.active { background: white; color: var(--primary-dark); box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+    .nav-btn:hover:not(.active) { color: white; background: rgba(255,255,255,0.08); }
+    .nav-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .save-indicator { font-size: 0.78rem; color: #5eead4; background: rgba(20, 184, 166, 0.18); padding: 5px 12px; border-radius: 20px; font-weight: 600; }
+
+    .btn {
+      border: none; padding: 10px 16px; border-radius: 12px; font-weight: 600;
+      cursor: pointer; font-size: 0.88rem; transition: 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-dark); transform: translateY(-1px); }
+    .btn-outline { background: white; color: var(--slate); border: 1px solid var(--border); }
+    .btn-outline:hover { background: #f1f5f9; border-color: #cbd5e1; }
+    .btn-dark-outline { background: rgba(255,255,255,0.12); color: white; border: 1px solid rgba(255,255,255,0.2); }
+    .btn-dark-outline:hover { background: rgba(255,255,255,0.22); }
+    .btn-danger { background: var(--danger-light); color: var(--danger); }
+    .btn-danger:hover { background: #fecdd3; }
+
+    .container { max-width: 1220px; margin: 26px auto; padding: 0 20px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .stat-card {
+      background: var(--card); padding: 20px; border-radius: 18px;
+      border: 1px solid var(--border); box-shadow: 0 4px 15px rgba(0,0,0,0.02);
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .stat-label { font-size: 0.8rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
+    .stat-value { font-size: 1.6rem; font-weight: 800; color: var(--dark); margin-top: 8px; }
+    .stat-value.teal { color: var(--primary); }
+    .stat-value.blue { color: var(--accent); }
+    .stat-value.red { color: var(--danger); }
+
+    .toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 22px; }
+    .search-box {
+      padding: 11px 16px; border-radius: 14px; border: 1px solid var(--border);
+      width: 320px; max-width: 100%; font-size: 0.92rem; background: white;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+    }
+    .search-box:focus { outline: 2px solid var(--primary); border-color: transparent; }
+    .emp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(305px, 1fr)); gap: 18px; }
+    .emp-card {
+      background: var(--card); border-radius: 20px; padding: 20px; border: 1px solid var(--border);
+      transition: all 0.25s ease; cursor: pointer; position: relative; box-shadow: 0 4px 12px rgba(0,0,0,0.02);
+    }
+    .emp-card:hover { transform: translateY(-4px); border-color: var(--primary); box-shadow: 0 12px 28px rgba(13, 148, 136, 0.12); }
+    .emp-top { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+    .avatar {
+      width: 50px; height: 50px; border-radius: 16px; background: var(--primary-light); color: var(--primary-dark);
+      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.15rem; flex-shrink: 0;
+    }
+    .emp-name { font-weight: 700; font-size: 1.06rem; margin: 0; color: var(--dark); }
+    .emp-role { font-size: 0.84rem; color: var(--muted); margin-top: 3px; }
+    .emp-sub-info { font-size: 0.78rem; color: var(--slate); margin-bottom: 12px; display: flex; gap: 10px; flex-wrap: wrap; }
+    .emp-meta { display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1px solid var(--border); gap: 6px; flex-wrap: wrap; }
+    .badge { padding: 4px 10px; border-radius: 20px; font-size: 0.76rem; font-weight: 700; }
+    .badge-green { background: var(--primary-light); color: var(--primary-dark); }
+    .badge-red { background: var(--danger-light); color: var(--danger); }
+    .badge-warn { background: var(--warning-light); color: var(--warning); }
+
+    .detail-box { background: var(--card); border-radius: 22px; border: 1px solid var(--border); overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.04); }
+    .detail-header {
+      background: linear-gradient(135deg, #f0fdfa, #f8fafc); padding: 22px 26px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    }
+    .sub-tabs { display: flex; background: #f8fafc; border-bottom: 1px solid var(--border); overflow-x: auto; padding: 0 16px; }
+    .sub-tab {
+      padding: 15px 18px; border: none; background: transparent; cursor: pointer;
+      font-weight: 600; color: var(--muted); border-bottom: 3px solid transparent; white-space: nowrap; font-size: 0.9rem; transition: 0.2s;
+    }
+    .sub-tab.active { color: var(--primary); border-bottom-color: var(--primary); background: white; }
+    .tab-content { padding: 26px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; }
+    .form-group label { display: block; font-size: 0.84rem; font-weight: 600; color: var(--slate); margin-bottom: 6px; }
+    .form-control { width: 100%; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--border); font-size: 0.94rem; color: var(--dark); background: #fff; }
+    .form-control:focus { outline: 2px solid var(--primary); border-color: transparent; }
+
+    .assurance-box {
+      margin-top: 20px; padding: 16px 18px; border-radius: 16px; border: 1px solid var(--border);
+      background: #f8fafc; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    }
+    .assurance-toggle { display: flex; gap: 8px; }
+    .assur-btn {
+      padding: 8px 16px; border-radius: 10px; border: 1px solid var(--border); background: white;
+      font-weight: 700; font-size: 0.85rem; cursor: pointer; color: var(--muted); transition: 0.2s;
+    }
+    .assur-btn.active-yes { background: var(--primary); color: white; border-color: var(--primary); }
+    .assur-btn.active-no { background: var(--warning); color: white; border-color: var(--warning); }
+
+    .days-wrap { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .day-pill {
+      padding: 8px 14px; border-radius: 12px; border: 1px solid var(--border);
+      background: #f8fafc; cursor: pointer; font-size: 0.85rem; font-weight: 600; user-select: none; transition: 0.15s;
+    }
+    .day-pill.selected { background: var(--primary); color: white; border-color: var(--primary); }
+    .salary-summary {
+      margin-top: 22px; background: #f0fdfa; border: 1px solid #ccfbf1;
+      border-radius: 16px; padding: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;
+    }
+
+    .cal-controls { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+    .cal-day-name { text-align: center; font-weight: 700; font-size: 0.82rem; color: var(--muted); padding: 6px; }
+    .cal-cell {
+      min-height: 70px; border: 1px solid var(--border); border-radius: 14px; padding: 8px;
+      background: white; cursor: pointer; transition: 0.15s; display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .cal-cell:hover { border-color: var(--primary); }
+    .cal-cell.empty { background: #f8fafc; border-color: transparent; cursor: default; }
+    .cal-cell.absent { background: var(--danger); color: white; border-color: #be123c; }
+    .cal-cell.rest-day { background: #f1f5f9; color: var(--muted); }
+    .cal-num { font-weight: 700; font-size: 0.92rem; }
+    .cal-tag { font-size: 0.72rem; font-weight: 600; }
+    .paie-cell { min-height: 98px; cursor: pointer; }
+    .paie-item {
+      background: var(--primary-light); color: var(--primary-dark); padding: 4px 7px; border-radius: 8px;
+      font-size: 0.74rem; font-weight: 600; margin-top: 4px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .paie-item.paid { background: #dcfce7; text-decoration: line-through; opacity: 0.75; }
+
+    .rating-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 14px 18px; background: #f8fafc; border-radius: 14px; margin-bottom: 10px; flex-wrap: wrap; gap: 10px;
+    }
+    .stars { display: flex; gap: 6px; }
+    .star-btn { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--border); background: white; cursor: pointer; font-weight: 700; color: var(--muted); }
+    .star-btn.active { background: #f59e0b; color: white; border-color: #d97706; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<div id="lockScreen">
+  <div class="lock-card">
+    <div class="lock-logo">💊</div>
+    <h2>PHARMACIE ALHAYPHARM</h2>
+    <p>Accès sécurisé — Gestion RH & Paie</p>
+    <input type="password" inputmode="numeric" id="lockPassword" class="lock-input" placeholder="••••••••••••" onkeyup="if(event.key==='Enter') unlockApp()" />
+    <div class="lock-error" id="lockError">❌ Mot de passe incorrect</div>
+    <button class="btn btn-primary" style="width:100%; padding:13px; font-size:1rem;" onclick="unlockApp()">🔓 Déverrouiller</button>
+  </div>
+</div>
+
+<div id="appWrapper" class="hidden">
+  <nav class="navbar">
+    <div class="brand">
+      <div class="brand-icon">💊</div>
+      <div class="brand-text">
+        <h1>PHARMACIE ALHAYPHARM</h1>
+        <span>Système RH & Gestion des Paies — Officine</span>
+      </div>
+    </div>
+    <div class="nav-tabs">
+      <button class="nav-btn active" id="navEmp" onclick="switchMainView('employees')">📁 Dossiers Employés</button>
+      <button class="nav-btn" id="navPaie" onclick="switchMainView('paie')">📅 Calendrier des Paies</button>
+    </div>
+    <div class="nav-actions">
+      <span class="save-indicator" id="saveStatus">● Sauvegarde auto</span>
+      <button class="btn btn-dark-outline" onclick="exportBackup()">⬇️ Exporter</button>
+      <label class="btn btn-dark-outline" style="margin:0;">
+        ⬆️ Importer <input type="file" accept=".json" onchange="importBackup(event)" hidden />
+      </label>
+      <button class="btn btn-dark-outline" onclick="lockAppNow()" title="Verrouiller maintenant">🔒</button>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div id="viewEmployees">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Total Employés</div>
+          <div class="stat-value" id="statCount">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Employés Assurés (CNAS)</div>
+          <div class="stat-value teal" id="statAssured">0 / 0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Masse Salariale Mensuelle</div>
+          <div class="stat-value blue" id="statSalary">0 DZD</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Absences (Mois en cours)</div>
+          <div class="stat-value red" id="statAbsences">0 jours</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <input type="text" class="search-box" id="searchInput" placeholder="🔍 Rechercher un employé (nom, poste)..." oninput="renderEmployees()" />
+        <button class="btn btn-primary" onclick="addEmployee()">➕ Nouveau Dossier Employé</button>
+      </div>
+
+      <div class="emp-grid" id="empGrid"></div>
+    </div>
+
+    <div id="viewDetail" class="hidden">
+      <div style="margin-bottom: 14px;">
+        <button class="btn btn-outline" onclick="closeDetail()">← Retour aux dossiers employés</button>
+      </div>
+
+      <div class="detail-box">
+        <div class="detail-header">
+          <div style="display:flex; align-items:center; gap:14px;">
+            <div class="avatar" id="detAvatar">AP</div>
+            <div>
+              <h2 style="margin:0; font-size:1.3rem;" id="detFullName">Nom Prénom</h2>
+              <span style="color:var(--muted); font-size:0.9rem;" id="detPoste">Poste</span>
+            </div>
+          </div>
+          <button class="btn btn-danger" onclick="deleteCurrentEmployee()">🗑️ Supprimer ce dossier</button>
+        </div>
+
+        <div class="sub-tabs">
+          <button class="sub-tab active" onclick="switchSubTab('perso', this)">👤 Informations Personnelles</button>
+          <button class="sub-tab" onclick="switchSubTab('work', this)">💼 Informations de Travail & Paie</button>
+          <button class="sub-tab" onclick="switchSubTab('cal', this)">🗓️ Présence & Absences</button>
+          <button class="sub-tab" onclick="switchSubTab('notes', this)">⭐ Évaluation & Notes</button>
+        </div>
+
+        <div class="tab-content" id="tab_perso">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Prénom</label>
+              <input type="text" class="form-control" id="f_prenom" oninput="updateEmpField('prenom', this.value)" />
+            </div>
+            <div class="form-group">
+              <label>Nom</label>
+              <input type="text" class="form-control" id="f_nom" oninput="updateEmpField('nom', this.value)" />
+            </div>
+            <div class="form-group">
+              <label>Âge</label>
+              <input type="number" class="form-control" id="f_age" oninput="updateEmpField('age', this.value)" />
+            </div>
+            <div class="form-group">
+              <label>Date de naissance</label>
+              <input type="date" class="form-control" id="f_dob" oninput="updateEmpField('dob', this.value)" />
+            </div>
+            <div class="form-group">
+              <label>Lieu de naissance</label>
+              <input type="text" class="form-control" id="f_pob" oninput="updateEmpField('pob', this.value)" />
+            </div>
+            <div class="form-group">
+              <label>Diplôme / Qualification</label>
+              <input type="text" class="form-control" id="f_diplome" oninput="updateEmpField('diplome', this.value)" />
+            </div>
+            <div class="form-group">
+              <label>Poste occupé à PHARMACIE ALHAYPHARM</label>
+              <input type="text" class="form-control" id="f_poste" oninput="updateEmpField('poste', this.value)" />
+            </div>
+            <div class="form-group">
+              <label>Téléphone</label>
+              <input type="text" class="form-control" id="f_tel" oninput="updateEmpField('tel', this.value)" />
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-content hidden" id="tab_work">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Date de début de travail</label>
+              <input type="date" class="form-control" id="f_startDate" oninput="updateEmpField('startDate', this.value)" />
+            </div>
+            <div class="form-group">
+              <label>Salaire Mensuel de Base (en DZD)</label>
+              <input type="number" class="form-control" id="f_salaire" oninput="updateEmpField('salaire', parseFloat(this.value)||0)" />
+            </div>
+            <div class="form-group">
+              <label>Jour de versement du salaire (1 à 31)</label>
+              <input type="number" min="1" max="31" class="form-control" id="f_payDay" oninput="updateEmpField('payDay', parseInt(this.value)||1)" />
+            </div>
+          </div>
+
+          <div class="assurance-box">
+            <div>
+              <strong style="display:block; font-size:0.95rem; color:var(--dark);">🛡️ Assurance Sociale (CNAS)</strong>
+              <span style="font-size:0.83rem; color:var(--muted);">Indiquez si l'employé est déclaré et assuré auprès de la sécurité sociale</span>
+            </div>
+            <div class="assurance-toggle">
+              <button type="button" class="assur-btn" id="btnAssurYes" onclick="setAssurance(true)">✅ Assuré</button>
+              <button type="button" class="assur-btn" id="btnAssurNo" onclick="setAssurance(false)">⚠️ Non assuré</button>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-top: 20px;">
+            <label>Jours de repos hebdomadaire (cliquez pour activer/désactiver)</label>
+            <div class="days-wrap" id="restDaysContainer"></div>
+          </div>
+
+          <div class="salary-summary">
+            <div>
+              <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:700; color:var(--dark);">
+                <input type="checkbox" id="f_autoDeduct" onchange="updateEmpField('autoDeduct', this.checked)" style="width:18px; height:18px; accent-color:var(--primary);" />
+                Activer la déduction automatique des absences sur le salaire (Base 30 jours)
+              </label>
+              <div style="font-size:0.85rem; color:var(--muted); margin-top:4px;" id="deductDetail">0 jour d'absence ce mois</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:0.82rem; color:var(--muted);">Salaire Net Estimé (Mois en cours)</div>
+              <div style="font-size:1.45rem; font-weight:800; color:var(--primary);" id="netSalaryDisplay">0 DZD</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-content hidden" id="tab_cal">
+          <div class="cal-controls">
+            <div>
+              <button class="btn btn-outline" onclick="changeEmpMonth(-1)">◀ Mois préc.</button>
+              <strong style="margin:0 12px; font-size:1.05rem;" id="empCalTitle">Mois Année</strong>
+              <button class="btn btn-outline" onclick="changeEmpMonth(1)">Mois suiv. ▶</button>
+            </div>
+            <div style="font-size:0.85rem; color:var(--muted);">
+              Cliquez sur une date pour la marquer en <span style="color:var(--danger); font-weight:700;">Rouge (Absent)</span>
+            </div>
+          </div>
+          <div class="cal-grid" id="empCalGrid"></div>
+        </div>
+
+        <div class="tab-content hidden" id="tab_notes">
+          <h3 style="margin-top:0; font-size:1.05rem;">Critères d'évaluation RH (1 à 5)</h3>
+          <div id="ratingsContainer"></div>
+
+          <div class="form-group" style="margin-top:20px;">
+            <label>Observations, remarques et notes libres sur l'employé</label>
+            <textarea class="form-control" rows="5" id="f_notes" placeholder="Saisissez vos observations ici (comportement, primes, avertissements, objectifs)..." oninput="updateEmpField('notes', this.value)"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="viewPaie" class="hidden">
+      <div class="detail-box" style="padding:24px;">
+        <div class="cal-controls">
+          <div>
+            <h2 style="margin:0 0 4px; font-size:1.25rem;">📅 Calendrier Global des Versements de Salaires</h2>
+            <span style="font-size:0.86rem; color:var(--muted);">Affiche automatiquement le jour de paie de chaque employé + ajouts manuels. Cliquez sur un jour pour ajouter une note de paie.</span>
+          </div>
+          <div>
+            <button class="btn btn-outline" onclick="changeGlobalMonth(-1)">◀</button>
+            <strong style="margin:0 12px;" id="globalCalTitle">Mois Année</strong>
+            <button class="btn btn-outline" onclick="changeGlobalMonth(1)">▶</button>
+          </div>
+        </div>
+        <div class="cal-grid" id="globalCalGrid"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const APP_PASS = '090519820102';
+  const LOCK_TIMEOUT_MS = 2 * 60 * 1000;
+  const STORAGE_KEY = 'alhaypharm_pharmacien_rh_v1';
+
+  const DAYS_FR = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
+  const FULL_DAYS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+  const MONTHS_FR = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+  const CRITERIA = [
+    { key: 'discipline', label: 'Discipline & Ponctualité' },
+    { key: 'competence', label: 'Maîtrise des médicaments & Conseil officinal' },
+    { key: 'accueil', label: 'Accueil & Relationnel Patients' },
+    { key: 'equipe', label: 'Esprit d’équipe & Organisation' }
+  ];
+
+  let state = { employees: [], customPaies: {}, paidStatus: {} };
+  let currentEmpId = null;
+  let empCalDate = new Date();
+  let globalCalDate = new Date();
+  let lockTimer = null;
+  let hiddenTimestamp = null;
+
+  function unlockApp() {
+    const input = document.getElementById('lockPassword');
+    const err = document.getElementById('lockError');
+    if (input.value === APP_PASS) {
+      err.style.display = 'none';
+      input.value = '';
+      document.getElementById('lockScreen').classList.add('hidden');
+      document.getElementById('appWrapper').classList.remove('hidden');
+      clearTimeout(lockTimer);
+      hiddenTimestamp = null;
+    } else {
+      err.style.display = 'block';
+      input.value = '';
+      input.focus();
+    }
+  }
+
+  function lockAppNow() {
+    document.getElementById('appWrapper').classList.add('hidden');
+    document.getElementById('lockScreen').classList.remove('hidden');
+    document.getElementById('lockPassword').value = '';
+    document.getElementById('lockError').style.display = 'none';
+    clearTimeout(lockTimer);
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      hiddenTimestamp = Date.now();
+      clearTimeout(lockTimer);
+      lockTimer = setTimeout(() => {
+        lockAppNow();
+      }, LOCK_TIMEOUT_MS);
+    } else {
+      if (hiddenTimestamp && (Date.now() - hiddenTimestamp >= LOCK_TIMEOUT_MS)) {
+        lockAppNow();
+      }
+      clearTimeout(lockTimer);
+      hiddenTimestamp = null;
+    }
+  });
+
+  window.addEventListener('pagehide', () => {
+    hiddenTimestamp = Date.now();
+  });
+
+  function loadState() {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      try { state = JSON.parse(saved); } catch(e) {}
+    } else {
+      state.employees = [
+        {
+          id: 'ph_1', prenom: 'Yasmine', nom: 'Khelifi', age: 29, dob: '1997-03-15', pob: 'Alger',
+          diplome: 'Docteur en Pharmacie', poste: 'Pharmacienne Assistante', tel: '0551 23 45 67',
+          startDate: '2024-01-10', assured: true,
+          salaire: 75000, payDay: 28, restDays: [5], autoDeduct: true,
+          absences: [], ratings: { discipline: 5, competence: 5, accueil: 5, equipe: 5 },
+          notes: 'Excellente gestion du comptoir et des ordonnances.'
+        },
+        {
+          id: 'ph_2', prenom: 'Karim', nom: 'Boudiaf', age: 26, dob: '2000-07-22', pob: 'Blida',
+          diplome: 'Technicien Supérieur en Pharmacie', poste: 'Vendeur en Pharmacie', tel: '0662 34 56 78',
+          startDate: '2025-06-01', assured: false,
+          salaire: 48000, payDay: 26, restDays: [5], autoDeduct: true,
+          absences: [], ratings: { discipline: 4, competence: 4, accueil: 5, equipe: 4 },
+          notes: 'Très dynamique et apprécié des clients.'
+        }
+      ];
+      saveState();
+    }
+  }
+
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const el = document.getElementById('saveStatus');
+    el.innerText = '✓ Enregistré';
+    setTimeout(() => { el.innerText = '● Sauvegarde auto'; }, 1200);
+  }
+
+  function switchMainView(view) {
+    document.getElementById('viewEmployees').classList.toggle('hidden', view !== 'employees');
+    document.getElementById('viewDetail').classList.add('hidden');
+    document.getElementById('viewPaie').classList.toggle('hidden', view !== 'paie');
+    document.getElementById('navEmp').classList.toggle('active', view === 'employees');
+    document.getElementById('navPaie').classList.toggle('active', view === 'paie');
+    if (view === 'employees') renderEmployees();
+    if (view === 'paie') renderGlobalCalendar();
+  }
+
+  function getMonthAbsencesCount(emp, year, month) {
+    const prefix = `${year}-${String(month + 1).padStart(2, '0')}-`;
+    return (emp.absences || []).filter(d => d.startsWith(prefix)).length;
+  }
+
+  function formatDateFR(isoStr) {
+    if (!isoStr) return 'Non renseignée';
+    const parts = isoStr.split('-');
+    if (parts.length !== 3) return isoStr;
+    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  }
+
+  function renderEmployees() {
+    const query = (document.getElementById('searchInput').value || '').toLowerCase();
+    const grid = document.getElementById('empGrid');
+    grid.innerHTML = '';
+    const now = new Date();
+    let totalSal = 0, totalAbs = 0, assuredCount = 0;
+
+    state.employees.forEach(emp => {
+      const absCount = getMonthAbsencesCount(emp, now.getFullYear(), now.getMonth());
+      totalSal += Number(emp.salaire || 0);
+      totalAbs += absCount;
+      if (emp.assured) assuredCount++;
+
+      const full = `${emp.prenom} ${emp.nom} ${emp.poste}`.toLowerCase();
+      if (!full.includes(query)) return;
+
+      const initials = ((emp.prenom || 'P')[0] + (emp.nom || 'A')[0]).toUpperCase();
+      const card = document.createElement('div');
+      card.className = 'emp-card';
+      card.onclick = () => openDetail(emp.id);
+      card.innerHTML = `
+        <div class="emp-top">
+          <div class="avatar">${initials}</div>
+          <div>
+            <h3 class="emp-name">${emp.prenom || 'Sans prénom'} ${emp.nom || ''}</h3>
+            <div class="emp-role">${emp.poste || 'Poste non défini'}</div>
+          </div>
+        </div>
+        <div class="emp-sub-info">
+          <span>📅 Début : <strong>${formatDateFR(emp.startDate)}</strong></span>
+        </div>
+        <div class="emp-meta">
+          <span class="badge badge-green">💰 ${Number(emp.salaire || 0).toLocaleString()} DZD</span>
+          <span class="badge ${emp.assured ? 'badge-green' : 'badge-warn'}">${emp.assured ? '🛡️ Assuré' : '⚠️ Non assuré'}</span>
+          <span class="badge ${absCount > 0 ? 'badge-red' : 'badge-green'}">Abs: ${absCount}j</span>
+        </div>`;
+      grid.appendChild(card);
+    });
+
+    document.getElementById('statCount').innerText = state.employees.length;
+    document.getElementById('statAssured').innerText = `${assuredCount} / ${state.employees.length}`;
+    document.getElementById('statSalary').innerText = totalSal.toLocaleString() + ' DZD';
+    document.getElementById('statAbsences').innerText = totalAbs + ' jours';
+  }
+
+  function addEmployee() {
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const newEmp = {
+      id: 'ph_' + Date.now(),
+      prenom: 'Nouvel', nom: 'Employé', age: 25, dob: '', pob: '',
+      diplome: '', poste: 'Vendeur en Pharmacie', tel: '',
+      startDate: todayStr, assured: false,
+      salaire: 45000, payDay: 28, restDays: [5], autoDeduct: true,
+      absences: [], ratings: { discipline: 3, competence: 3, accueil: 3, equipe: 3 }, notes: ''
+    };
+    state.employees.unshift(newEmp);
+    saveState();
+    openDetail(newEmp.id);
+  }
+
+  function openDetail(id) {
+    currentEmpId = id;
+    const emp = state.employees.find(e => e.id === id);
+    if (!emp) return;
+    document.getElementById('viewEmployees').classList.add('hidden');
+    document.getElementById('viewDetail').classList.remove('hidden');
+
+    document.getElementById('f_prenom').value = emp.prenom || '';
+    document.getElementById('f_nom').value = emp.nom || '';
+    document.getElementById('f_age').value = emp.age || '';
+    document.getElementById('f_dob').value = emp.dob || '';
+    document.getElementById('f_pob').value = emp.pob || '';
+    document.getElementById('f_diplome').value = emp.diplome || '';
+    document.getElementById('f_poste').value = emp.poste || '';
+    document.getElementById('f_tel').value = emp.tel || '';
+    document.getElementById('f_startDate').value = emp.startDate || '';
+    document.getElementById('f_salaire').value = emp.salaire || 0;
+    document.getElementById('f_payDay').value = emp.payDay || 28;
+    document.getElementById('f_autoDeduct').checked = !!emp.autoDeduct;
+    document.getElementById('f_notes').value = emp.notes || '';
+
+    refreshDetailHeader(emp);
+    updateAssuranceUI(!!emp.assured);
+    renderRestDays(emp);
+    updateSalaryCalc(emp);
+    renderEmpCalendar();
+    renderRatings(emp);
+  }
+
+  function closeDetail() {
+    currentEmpId = null;
+    switchMainView('employees');
+  }
+
+  function deleteCurrentEmployee() {
+    if (!confirm('Voulez-vous vraiment supprimer ce dossier employé ?')) return;
+    state.employees = state.employees.filter(e => e.id !== currentEmpId);
+    saveState();
+    closeDetail();
+  }
+
+  function refreshDetailHeader(emp) {
+    document.getElementById('detFullName').innerText = `${emp.prenom || ''} ${emp.nom || ''}`;
+    document.getElementById('detPoste').innerText = emp.poste || 'Poste non défini';
+    document.getElementById('detAvatar').innerText = ((emp.prenom || 'P')[0] + (emp.nom || 'A')[0]).toUpperCase();
+  }
+
+  function updateEmpField(field, value) {
+    const emp = state.employees.find(e => e.id === currentEmpId);
+    if (!emp) return;
+    emp[field] = value;
+    saveState();
+    refreshDetailHeader(emp);
+    updateSalaryCalc(emp);
+  }
+
+  function setAssurance(status) {
+    const emp = state.employees.find(e => e.id === currentEmpId);
+    if (!emp) return;
+    emp.assured = status;
+    saveState();
+    updateAssuranceUI(status);
+  }
+
+  function updateAssuranceUI(isAssured) {
+    document.getElementById('btnAssurYes').className = 'assur-btn' + (isAssured ? ' active-yes' : '');
+    document.getElementById('btnAssurNo').className = 'assur-btn' + (!isAssured ? ' active-no' : '');
+  }
+
+  function switchSubTab(tabName, btn) {
+    document.querySelectorAll('.sub-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    ['perso', 'work', 'cal', 'notes'].forEach(t => {
+      document.getElementById('tab_' + t).classList.toggle('hidden', t !== tabName);
+    });
+  }
+
+  function renderRestDays(emp) {
+    const wrap = document.getElementById('restDaysContainer');
+    wrap.innerHTML = '';
+    FULL_DAYS.forEach((dName, idx) => {
+      const pill = document.createElement('div');
+      const isSelected = (emp.restDays || []).includes(idx);
+      pill.className = 'day-pill' + (isSelected ? ' selected' : '');
+      pill.innerText = dName;
+      pill.onclick = () => {
+        if (!emp.restDays) emp.restDays = [];
+        if (emp.restDays.includes(idx)) emp.restDays = emp.restDays.filter(x => x !== idx);
+        else emp.restDays.push(idx);
+        saveState();
+        renderRestDays(emp);
+        renderEmpCalendar();
+      };
+      wrap.appendChild(pill);
+    });
+  }
+
+  function updateSalaryCalc(emp) {
+    const now = new Date();
+    const abs = getMonthAbsencesCount(emp, now.getFullYear(), now.getMonth());
+    const base = Number(emp.salaire || 0);
+    const deduction = emp.autoDeduct ? Math.round((base / 30) * abs) : 0;
+    const net = Math.max(0, base - deduction);
+    document.getElementById('deductDetail').innerText =
+      `${abs} jour(s) d'absence ce mois` + (emp.autoDeduct ? ` — Déduction : -${deduction.toLocaleString()} DZD` : ' (Déduction désactivée)');
+    document.getElementById('netSalaryDisplay').innerText = net.toLocaleString() + ' DZD';
+  }
+
+  function changeEmpMonth(delta) {
+    empCalDate.setMonth(empCalDate.getMonth() + delta);
+    renderEmpCalendar();
+  }
+
+  function renderEmpCalendar() {
+    const emp = state.employees.find(e => e.id === currentEmpId);
+    if (!emp) return;
+    const y = empCalDate.getFullYear(), m = empCalDate.getMonth();
+    document.getElementById('empCalTitle').innerText = `${MONTHS_FR[m]} ${y}`;
+
+    const grid = document.getElementById('empCalGrid');
+    grid.innerHTML = DAYS_FR.map(d => `<div class="cal-day-name">${d}</div>`).join('');
+
+    const firstDay = new Date(y, m, 1).getDay();
+    const daysInMonth = new Date(y, m + 1, 0).getDate();
+
+    for (let i = 0; i < firstDay; i++) grid.innerHTML += `<div class="cal-cell empty"></div>`;
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const dateStr = `${y}-${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      const dow = new Date(y, m, day).getDay();
+      const isAbsent = (emp.absences || []).includes(dateStr);
+      const isRest = (emp.restDays || []).includes(dow);
+
+      const cell = document.createElement('div');
+      cell.className = 'cal-cell' + (isAbsent ? ' absent' : (isRest ? ' rest-day' : ''));
+      cell.innerHTML = `<span class="cal-num">${day}</span><span class="cal-tag">${isAbsent ? 'Absent' : (isRest ? 'Repos' : '')}</span>`;
+      cell.onclick = () => {
+        if (!emp.absences) emp.absences = [];
+        if (emp.absences.includes(dateStr)) emp.absences = emp.absences.filter(x => x !== dateStr);
+        else emp.absences.push(dateStr);
+        saveState();
+        renderEmpCalendar();
+        updateSalaryCalc(emp);
+      };
+      grid.appendChild(cell);
+    }
+  }
+
+  function renderRatings(emp) {
+    const wrap = document.getElementById('ratingsContainer');
+    wrap.innerHTML = '';
+    if (!emp.ratings) emp.ratings = {};
+    CRITERIA.forEach(c => {
+      const val = emp.ratings[c.key] || 0;
+      const row = document.createElement('div');
+      row.className = 'rating-row';
+      let starsHtml = '';
+      for (let i = 1; i <= 5; i++) {
+        starsHtml += `<button class="star-btn ${i <= val ? 'active' : ''}" onclick="setRating('${c.key}', ${i})">${i}</button>`;
+      }
+      row.innerHTML = `<strong>${c.label}</strong><div class="stars">${starsHtml}</div>`;
+      wrap.appendChild(row);
+    });
+  }
+
+  function setRating(key, val) {
+    const emp = state.employees.find(e => e.id === currentEmpId);
+    if (!emp) return;
+    emp.ratings[key] = val;
+    saveState();
+    renderRatings(emp);
+  }
+
+  function changeGlobalMonth(delta) {
+    globalCalDate.setMonth(globalCalDate.getMonth() + delta);
+    renderGlobalCalendar();
+  }
+
+  function renderGlobalCalendar() {
+    const y = globalCalDate.getFullYear(), m = globalCalDate.getMonth();
+    document.getElementById('globalCalTitle').innerText = `${MONTHS_FR[m]} ${y}`;
+
+    const grid = document.getElementById('globalCalGrid');
+    grid.innerHTML = DAYS_FR.map(d => `<div class="cal-day-name">${d}</div>`).join('');
+
+    const firstDay = new Date(y, m, 1).getDay();
+    const daysInMonth = new Date(y, m + 1, 0).getDate();
+
+    for (let i = 0; i < firstDay; i++) grid.innerHTML += `<div class="cal-cell empty"></div>`;
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const dateStr = `${y}-${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      const cell = document.createElement('div');
+      cell.className = 'cal-cell paie-cell';
+      let itemsHtml = `<span class="cal-num">${day}</span><div>`;
+
+      state.employees.forEach(emp => {
+        if (Number(emp.payDay) === day) {
+          const paidKey = `${dateStr}_${emp.id}`;
+          const isPaid = !!state.paidStatus[paidKey];
+          itemsHtml += `<div class="paie-item ${isPaid ? 'paid' : ''}" onclick="togglePaid(event, '${paidKey}')" title="Cliquez pour marquer Payé / Non payé"><span>💵 ${emp.prenom} ${emp.nom}</span><span>${isPaid ? '✓' : ''}</span></div>`;
+        }
+      });
+
+      (state.customPaies[dateStr] || []).forEach((label, idx) => {
+        itemsHtml += `<div class="paie-item" style="background:#dbeafe; color:#1e40af;" onclick="removeCustomPaie(event, '${dateStr}', ${idx})"><span>📌 ${label}</span><span>×</span></div>`;
+      });
+
+      itemsHtml += `</div>`;
+      cell.innerHTML = itemsHtml;
+
+      cell.onclick = () => {
+        const name = prompt(`Ajouter un versement de salaire le ${day} ${MONTHS_FR[m]} (Nom de l'employé ou note) :`);
+        if (name && name.trim()) {
+          if (!state.customPaies[dateStr]) state.customPaies[dateStr] = [];
+          state.customPaies[dateStr].push(name.trim());
+          saveState();
+          renderGlobalCalendar();
+        }
+      };
+      grid.appendChild(cell);
+    }
+  }
+
+  function togglePaid(e, key) {
+    e.stopPropagation();
+    state.paidStatus[key] = !state.paidStatus[key];
+    saveState();
+    renderGlobalCalendar();
+  }
+
+  function removeCustomPaie(e, dateStr, idx) {
+    e.stopPropagation();
+    if (!confirm('Supprimer cette entrée de paie ?')) return;
+    state.customPaies[dateStr].splice(idx, 1);
+    saveState();
+    renderGlobalCalendar();
+  }
+
+  function exportBackup() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `PHARMACIE_ALHAYPHARM_RH_Backup_${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+  }
+
+  function importBackup(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const parsed = JSON.parse(ev.target.result);
+        if (parsed.employees) {
+          state = parsed;
+          saveState();
+          renderEmployees();
+          alert('✅ Données restaurées avec succès !');
+        }
+      } catch(err) { alert('❌ Fichier invalide.'); }
+    };
+    reader.readAsText(file);
+  }
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+
+  loadState();
+  renderEmployees();
+</script>
+</body>
+</html>
